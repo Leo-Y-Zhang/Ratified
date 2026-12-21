@@ -34,6 +34,13 @@ jobs:
       - name: Build
         run: lake build
 
+      # The gate has to be able to fail, so it is shown an unfinished proof that
+      # no audited theorem depends on.
+      - name: An unused `sorry` fails the build
+        run: |
+          printf '\ntheorem Ratified.unfinished : (1 : Nat) = 2 := sorry\n' >> Ratified/Examples.lean
+          if lake build; then echo "an unfinished proof got through"; exit 1; fi
+
   fixtures:
     name: Fixture corpus
     runs-on: ubuntu-latest
@@ -56,6 +63,15 @@ jobs:
       # everything passes the positives.
       - name: Replay the corpus
         run: sh tools/fixtures.sh .lake/build/bin/ratified fixtures
+
+      # CI has no Refute to compare with. What it can check is the direction the
+      # comparison fails in: programs that gave no verdict did not agree, and
+      # neither did two that were shown nothing.
+      - name: The comparison with Refute cannot pass on nothing
+        run: |
+          sh tools/differential.sh true true fixtures
+          if sh tools/differential.sh ./missing ./missing fixtures; then exit 1; fi
+          if sh tools/differential.sh true true ./missing; then exit 1; fi
 
   mutations:
     name: Mutation evidence
