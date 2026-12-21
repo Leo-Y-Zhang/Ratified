@@ -29,17 +29,19 @@ jobs:
           lake --version
 
       # Builds every module. The proofs are checked by the kernel, the worked
-      # examples by `#guard`, and the axiom list by `#guard_msgs` -- so a `sorry`
-      # or a `native_decide` anywhere fails this step.
+      # examples by `#guard`, and the axiom list by `#guard_msgs`, so a
+      # `native_decide` under an audited theorem fails this step. A `sorry` is
+      # only a warning to Lean where nothing audited uses it; `--wfail` is what
+      # makes one fail anywhere.
       - name: Build
-        run: lake build
+        run: lake build --wfail
 
       # The gate has to be able to fail, so it is shown an unfinished proof that
       # no audited theorem depends on.
       - name: An unused `sorry` fails the build
         run: |
           printf '\ntheorem Ratified.unfinished : (1 : Nat) = 2 := sorry\n' >> Ratified/Examples.lean
-          if lake build; then echo "an unfinished proof got through"; exit 1; fi
+          if lake build --wfail; then echo "an unfinished proof got through"; exit 1; fi
 
   fixtures:
     name: Fixture corpus
@@ -58,9 +60,9 @@ jobs:
       - name: Build the checker
         run: lake build ratified
 
-      # Six proofs a solver produced must be accepted and three must not. The
-      # three rejections are the ones that matter: a checker that accepts
-      # everything passes the positives.
+      # Six proofs must be accepted, five of them a solver's, and three must
+      # not. The three rejections are the ones that matter: a checker that
+      # accepts everything passes the positives.
       - name: Replay the corpus
         run: sh tools/fixtures.sh .lake/build/bin/ratified fixtures
 

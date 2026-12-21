@@ -9,7 +9,8 @@
 #
 #   tools/differential.sh <ratified-binary> <refute-binary> <fixture-dir>
 #
-# Exit 0 when every pair agrees.
+# Exit 0 when every pair got a verdict from both and the verdicts agree. A
+# program that could not run gives none, so two missing binaries do not agree.
 
 set -eu
 
@@ -33,6 +34,7 @@ verdict() {
 
 agree=0
 disagree=0
+unanswered=0
 
 printf '%-42s %-14s %-14s %s\n' FIXTURE RATIFIED REFUTE RESULT
 printf '%-42s %-14s %-14s %s\n' ------- -------- ------ ------
@@ -47,16 +49,32 @@ for proof in "$FIXTURES"/*.drat; do
   a=$(verdict "$RATIFIED" "$cnf" "$proof")
   b=$(verdict "$REFUTE" "$cnf" "$proof" --drat)
 
-  if [ "$a" = "$b" ]; then
-    agree=$((agree + 1))
-    result=agree
-  else
-    disagree=$((disagree + 1))
-    result=DISAGREE
-  fi
+  case "$a $b" in
+    *ERROR*)
+      unanswered=$((unanswered + 1))
+      result="NO VERDICT"
+      ;;
+    *)
+      if [ "$a" = "$b" ]; then
+        agree=$((agree + 1))
+        result=agree
+      else
+        disagree=$((disagree + 1))
+        result=DISAGREE
+      fi
+      ;;
+  esac
   printf '%-42s %-14s %-14s %s\n' "$name" "$a" "$b" "$result"
 done
 
 echo
 echo "$agree agreed, $disagree disagreed"
+if [ "$unanswered" -ne 0 ]; then
+  echo "$unanswered pair(s) got no verdict from one checker or both" >&2
+  exit 1
+fi
+if [ "$agree" -eq 0 ] && [ "$disagree" -eq 0 ]; then
+  echo "no formula/proof pair in $FIXTURES" >&2
+  exit 1
+fi
 [ "$disagree" -eq 0 ]

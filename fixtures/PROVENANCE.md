@@ -1,7 +1,7 @@
 # Where these came from
 
 Nine formula/proof pairs, carried here from the test corpus of
-[Refute](https://github.com/Leo-Y-Zhang/Refute) (MIT, same author). None of them
+[Refute](https://github.com/Leo-Y-Zhang/Refute) (same author). None of them
 was written for this repository, which is the point: they exercise the checker
 against proofs produced by a solver rather than by the person proving the rule
 sound.
@@ -13,10 +13,10 @@ them travels with them.
 
 | Fixture | What it is |
 | --- | --- |
-| `tiny_unsat` | Three clauses over two variables. Small enough to follow by hand. |
+| `tiny_unsat` | All eight clauses over three variables. Small enough to follow by hand. |
 | `empty_clause_in_cnf` | The formula already contains the empty clause; the proof is the single line `0`. |
 | `deletes_originals` | Exercises deletion of clauses that came from the formula rather than the proof. |
-| `real_rat_proof` | 91 additions, 20 of them RAT. The fixture no generator produces — its lemma is RAT on its pivot and is not RUP. |
+| `real_rat_proof` | Pigeonhole 5 into 4, refuted by `kissat`: 91 additions, 20 of them RAT on their pivot and not RUP. |
 | `rat_pigeonhole` | Pigeonhole, 702 additions, 72 RAT, 14,047 propagations. |
 | `vdw_a217058_n21` | See below. |
 
