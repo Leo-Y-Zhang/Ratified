@@ -58,8 +58,8 @@ certificates of this size in seconds. It would not replay a megabyte one.
 ## What this is and is not evidence of
 
 **Is:** that the rule as stated in `Ratified/Proof.lean` and the rule as
-implemented in Refute's Rust agree on nine proofs, six of which a solver
-produced, including a 559-step refutation with 40 genuine RAT steps.
+implemented in Refute's Rust agree on nine pairs, five of them refutations a
+solver produced, including a 559-step one with 40 genuine RAT steps.
 
 **Is not:** a verification of Refute. Agreement on nine inputs is agreement on
 nine inputs. Refute's own differential harness — 10,000 generated cases against
