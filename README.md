@@ -208,6 +208,7 @@ sh tools/differential.sh <ratified-binary> <refute-binary> <fixture-dir>
 | `Ratified/Audit.lean` | The pinned axiom list |
 | `Ratified/Parse.lean` | DIMACS and DRAT readers — **unverified**, the boundary |
 | `Main.lean` | The command line |
+| `PRINCIPLES.md` | What it promises, and how it could be wrong without anybody noticing |
 
 899 lines of Lean for the proof, 166 more for the reader and the command line.
 40 theorems, no dependencies.
