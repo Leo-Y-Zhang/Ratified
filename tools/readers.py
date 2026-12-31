@@ -27,8 +27,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FORMULAS = 1500
 PROOFS = 1000
 
-# Each of these is read as two different formulas by the programs below, or was
-# once accepted here.
+# Until December 2026 Ratified accepted all but the two with `%` and with the
+# wrong header, and the programs below read them in another way.
 CASES = [
     b"1 0\np cnf 1 2\n-1 0\n",
     b"p cnf 10 2\n010 0\n-10 0\n",
@@ -164,7 +164,8 @@ def files(rng):
         end = rng.choice(["\n", "\n", "\r\n"])
         formula = "".join(line + end for line in lines).encode()
         moves = clauses + [clause_text(rng) for _ in range(4)]
-        proof = [rng.choice(["", "d "]) + rng.choice(moves) for _ in range(rng.randrange(1, 6))]
+        proof = [rng.choice(moves) for _ in range(rng.randrange(1, 6))]
+        proof = [rng.choice(["", "d "]) * (move != "0") + move for move in proof]
         proof = "".join(line + end for line in proof).encode()
         if number < FORMULAS:
             formula = damaged(rng, formula)
