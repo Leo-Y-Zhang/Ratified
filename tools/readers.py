@@ -242,7 +242,7 @@ def main():
                 else:
                     same = reading == mine
                 # A program that gives up has not read another formula. PySAT and
-                # SymPy do so when a comment is indented, drat-trim must not.
+                # SymPy do so when the header is indented, drat-trim must not.
                 if reading is None and reader != "drat-trim":
                     count["given up by " + reader] += 1
                 elif not same:

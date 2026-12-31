@@ -33,9 +33,9 @@ A formula:
 * One header, `p cnf <variables> <clauses>`, on a line of its own, in front of
   the first clause. It is right: there are as many clauses as it says, and no
   variable above the number it gives.
-* A line that begins with `c` is a comment and may stand anywhere. In front of
-  the header no comment holds a word that begins with `cnf` and has a number
-  behind it.
+* A line whose very first character is `c` is a comment and may stand anywhere,
+  but blanks in front of the `c` are refused. In front of the header no comment
+  holds a word that begins with `cnf` and has a number behind it.
 * After the last clause only comments and empty lines. The last line may lack
   its line end.
 
@@ -56,7 +56,8 @@ A proof:
 * `drat-trim` skips whatever stands in front of the header, clauses too, and takes
   the first `cnf` with a number behind it for the header, in a comment too.
 * PySAT's reader in Python and SymPy take each line for one clause, wherever the
-  `0` is. SymPy also leaves out an empty clause, and no grammar can prevent that.
+  `0` is. For PySAT ` c` is an empty clause, because it looks for the `c` in the
+  first column only. SymPy also leaves out an empty clause, and no grammar can prevent that.
 * Old SATLIB files end with `%` and `0`. `drat-trim` stops before them, for PySAT
   they are two more clauses, and both of them empty.
 * For `drat-trim`, `d 0` deletes the clause on the next line. A proof with a tab
@@ -93,7 +94,10 @@ private def wordsOf (ended : Bool) (line : String) : Except String (List (List C
     throw "a carriage return with no line feed behind it"
   if let some c := chars.find? (fun c => c != '\t' && (c.toNat < 32 || 126 < c.toNat)) then
     throw s!"the character with code {c.toNat}, and only printable ASCII may stand in a line"
-  return splitWords chars [] []
+  let words := splitWords chars [] []
+  if (chars.head?.any fun c => c == ' ' || c == '\t') && (words.headD []).head? == some 'c' then
+    throw "blanks in front of a comment, and its 'c' has to be the first character"
+  return words
 
 /-- Go through the lines of a file. `step` gets what was read so far and the
 words of the next line. What it refuses is given the number of the line. -/

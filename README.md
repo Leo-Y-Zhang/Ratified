@@ -116,10 +116,11 @@ Concretely, out of scope here:
   and refuses the rest with exit code 2: one header, in front of the clauses and
   right about their number; each clause on a line of its own; no number like `010`
   or `+1`; no carriage return inside a line and no byte that is not ASCII, not even
-  in a comment. The whole grammar, and which program would read the rest
-  differently, is at the top of that file. That others read what is accepted as the
-  same formula is tested, not proved. Treat its output as unverified input to the
-  verified checker.
+  in a comment. The line `%` that ends old SATLIB files is refused, and so are a
+  comment in a proof and a proof whose last line has no end. The whole grammar, and
+  which program would read the rest differently, is at the top of that file. That
+  others read what is accepted as the same formula is tested, not proved. Treat its
+  output as unverified input to the verified checker.
 - **The compiler.** The binary is produced by Lean's compiler, not reduced by its
   kernel, so running it trusts the compiler in the way any extracted verified
   program does. The kernel-checked version of the same claim, for formulas small
@@ -174,7 +175,7 @@ theorems: a
 refutation the checker accepts, a satisfiable formula it must not, the RAT
 example above, and the individual rules that are load-bearing on their own — the
 empty clause having no pivot, and a repeated literal not being a tautology.
-96 more, in `Ratified/ParseExamples.lean`, hold the readers to their grammar.
+98 more, in `Ratified/ParseExamples.lean`, hold the readers to their grammar.
 
 **Other readers.** CI gives about 2,500 pairs of files to the readers here, to
 `drat-trim`'s own parser and to three readers in the style of Python programs, two
@@ -229,7 +230,7 @@ readers` in `.github/workflows/ci.yml` shows the three commands.
 | `Main.lean` | The command line |
 | `PRINCIPLES.md` | What it promises, and how it could be wrong without anybody noticing |
 
-1,101 lines of Lean for the proof, 318 for the reader and the command line, 167 of
+1,101 lines of Lean for the proof, 322 for the reader and the command line, 170 of
 examples for the reader. 54 theorems, no dependencies.
 
 ## Licence
