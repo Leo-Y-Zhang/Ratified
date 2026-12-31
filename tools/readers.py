@@ -41,13 +41,14 @@ CASES = [
     b"p cnf 1 1\n1 0\n%\n0\n",
     b"p cnf 2 1\n1 2 0\n0\n",
     b"p cnf 4294967298 2\n4294967298 0\n-2 0\n",
+    b"p cnf 1 1\n1 0\n c\n",
 ]
 
 DAMAGE = [
     b" ", b"\t", b"\n", b"\r", b"\r\n", b"\x0b", b"\x0c", b"\x1a", b"\x1e", b"\x00",
     b"\x85", b"\xc2\x85", b"\xe2\x80\xa8", b"\xef\xbb\xbf", b"0", b"1", b"-", b"+", b"_",
     b" 0 ", b" 0\n", b"0x", b"01 ", b"4294967298 ", b"c", b"c ", b"\nc 1 0\n", b"c\r1 0\n",
-    b"cnf ", b"\nc cnf 1 1\n", b"\nc old cnf 1 1\n", b"\nc a cnf\n", b"p cnf 2 2\n", b"%\n0\n",
+    b"cnf ", b"\nc cnf 1 1\n", b"\nc old cnf 1 1\n", b"\nc a cnf\n", b"\n c\n", b"p cnf 2 2\n", b"%\n0\n",
     b"d ", b"d 0\n", b"\nd 1 0\n",
 ]
 

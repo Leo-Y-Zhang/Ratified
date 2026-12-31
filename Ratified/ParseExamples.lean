@@ -69,6 +69,9 @@ private def says {α : Type} (found : Except String α) (why : String) : Bool :=
 #guard refuses "c was cnf 1 1\np cnf 1 2\n1 0\n-1 0\n"
 #guard refuses "c was cnf1 1\np cnf 1 2\n1 0\n-1 0\n"
 #guard refuses "cnf -1 1\np cnf 1 2\n1 0\n-1 0\n"
+-- PySAT's reader in Python looks for the `c` in the first column only.
+#guard refuses "p cnf 1 1\n1 0\n c\n"
+#guard refuses "\tc--\np cnf 1 1\n1 0\n"
 
 /-! ### Numbers: every program has to see the same one -/
 
