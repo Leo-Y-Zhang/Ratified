@@ -54,6 +54,10 @@ This one quantifies over every proof there is.
   has no opinion about, so propagation assigns each variable at most once and the
   trail it returns never mentions one twice. That is what makes a finite fuel
   bound exist at all — it was a comment on `fuelFor` before it was a theorem.
+- **Propagation finishes.** The fuel that the RUP check gives is always enough
+  (`fuelFor_enough`): when a clause is refused, the trail refutes no clause of the
+  formula and no clause forces another literal. This one is newer than the
+  preprint.
 - **RUP soundness.** A RUP clause is *entailed*: every model of the formula
   already satisfies it.
 - **RAT soundness.** A RAT clause on a pivot it contains can be added without
@@ -86,9 +90,9 @@ accepts it, in about seven seconds.
 
 `fixtures/` holds nine pairs and `fixtures/EXPECTED` the verdict each must
 receive — six accepted, three rejected — together with a tenth row whose pair
-deliberately does not exist. Four more pairs in `fixtures/unreadable/` can be read
-in two ways and must get no verdict at all. `tools/fixtures.sh` checks all fourteen
-and runs in CI.
+deliberately does not exist. Eleven more pairs in `fixtures/unreadable/` can be
+read in two ways and must get no verdict at all. `tools/fixtures.sh` checks all
+twenty-one and runs in CI.
 The three rejections are the ones that carry the weight: a checker that accepts
 everything passes the six positives. The tenth pins the third answer: an input
 the checker could not read exits 2, not 1, because "I never saw a proof" is not
@@ -107,10 +111,15 @@ Concretely, out of scope here:
 
 - **The readers.** `Ratified/Parse.lean` turns DIMACS and DRAT text into Lean
   values and is completely unverified. It is the boundary: the theorem starts
-  where the reader returns. It is deliberately simple, and it refuses a file that
-  can be read in two ways: a header that declares another number of clauses than
-  the file holds, a second header, or a step that goes on after its `0`. Treat its
-  output as unverified input to the verified checker.
+  where the reader returns. A verdict about a formula that your own program reads
+  in another way would be worth nothing, so the reader accepts one plain grammar
+  and refuses the rest with exit code 2: one header, in front of the clauses and
+  right about their number; each clause on a line of its own; `010`, `+1`, a
+  carriage return inside a line or a byte that is not ASCII nowhere, not even in a
+  comment. The whole grammar, and which program would read the rest differently,
+  is at the top of that file. That others read what is accepted as the same formula
+  is tested, not proved. Treat its output as unverified input to the verified
+  checker.
 - **The compiler.** The binary is produced by Lean's compiler, not reduced by its
   kernel, so running it trusts the compiler in the way any extracted verified
   program does. The kernel-checked version of the same claim, for formulas small
@@ -125,15 +134,10 @@ Concretely, out of scope here:
   price is measured in `docs/DIFFERENTIAL.md`: about 130× slower than Refute on
   the largest fixture.
 - **Resource limits.** Absent. A hostile input can make the checker slow.
-- **Completeness.** Nothing here says the checker accepts every valid proof. The
-  fuel bound on propagation makes that explicit: running out of fuel refuses to
-  claim a conflict, which can only cause a rejection, so soundness does not
-  depend on the bound being generous. What *is* proved is that a finite bound
-  exists — `propagate_nodup` — because no variable is ever assigned twice. What
-  is not proved is that the particular value `fuelFor` computes is always large
-  enough. Closing that needs a pigeonhole count of the trail against the
-  instance's variables, and Lean's core library does not carry the list lemmas
-  for it; today the question is answered by executable examples instead.
+- **Completeness.** Nothing here says the checker accepts every valid proof. RAT
+  is tried on the first literal of a clause only, as DRAT asks. That propagation
+  stops too early is not among the reasons for a refusal: its fuel is limited, and
+  proved to be always enough.
 
 ## Evidence
 
@@ -155,8 +159,8 @@ seven killed**. The split is the interesting part, and it is subtler than it fir
 All four mutants that make the checker unsound broke a soundness proof. Two
 sound mutants broke proof scripts too: a compile failure shows that a proof
 depends on a definition, not that the change is unsound. The one completeness
-rule (the fuel bound) is invisible to every proof and caught only by an
-executable check, which is why both gates exist. The
+rule (the fuel bound) is invisible to every soundness proof. Until December 2026
+only an executable check caught it; now `fuelFor_enough` does. The
 [preprint](https://aixiv.online/abs/2610.03288) classifies all seven and gives a
 counterexample for each unsound one.
 
@@ -170,6 +174,15 @@ theorems: a
 refutation the checker accepts, a satisfiable formula it must not, the RAT
 example above, and the individual rules that are load-bearing on their own — the
 empty clause having no pivot, and a repeated literal not being a tautology.
+84 more, in `Ratified/ParseExamples.lean`, hold the readers to their grammar.
+
+**Other readers.** CI gives about 2,500 pairs of files to the readers here, to
+`drat-trim`'s own parser and to three readers in the style of Python programs, two
+of them with the rules of PySAT and SymPy. They are small files with random damage,
+the fixtures, and the examples that come with `drat-trim`. When a pair is accepted
+here, all of them have to read the same formula, and `drat-trim` the same proof.
+Before the grammar was written down, the same comparison found more than 300
+differences. One is known and left alone: SymPy drops an empty clause.
 
 **Agreement with an independent implementation.** Refute is a DRAT checker in
 Rust, written to the same rule and sharing no code with this. On all nine
@@ -197,6 +210,9 @@ sh tools/fixtures.sh .lake/build/bin/ratified fixtures
 sh tools/differential.sh <ratified-binary> <refute-binary> <fixture-dir>
 ```
 
+`tools/readers.py` needs `drat-trim`'s source and a C compiler; the job `Other
+readers` in `.github/workflows/ci.yml` shows the three commands.
+
 ## Layout
 
 | Module | What is in it |
@@ -208,12 +224,14 @@ sh tools/differential.sh <ratified-binary> <refute-binary> <fixture-dir>
 | `Ratified/Proof.lean` | Steps, the derivation, `checkProof_sound`, `no_false_accept` |
 | `Ratified/Examples.lean` | Worked examples, decided by the kernel |
 | `Ratified/Audit.lean` | The pinned axiom list |
-| `Ratified/Parse.lean` | DIMACS and DRAT readers — **unverified**, the boundary |
+| `Ratified/Parse.lean` | DIMACS and DRAT readers and the grammar they accept — **unverified**, the boundary |
+| `Ratified/ParseExamples.lean` | One example for each rule of that grammar |
 | `Main.lean` | The command line |
 | `PRINCIPLES.md` | What it promises, and how it could be wrong without anybody noticing |
 
-899 lines of Lean for the proof, 186 more for the reader and the command line.
-40 theorems, no dependencies.
+1,101 lines of Lean for the proof, 318 for the reader and the
+command line, 141 of examples for the reader.
+54 theorems, no dependencies.
 
 ## Licence
 

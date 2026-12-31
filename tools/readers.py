@@ -221,7 +221,10 @@ def main():
                 data = handle.read()
             formula, proof = ratified[formula_path], ratified[proof_path]
             others = {reader.__name__: attempt(reader, data) for reader in (pysat, sympy, words)}
-            others["drat-trim"] = theirs[name][0]
+            # With a proof that it takes for a binary one, drat-trim no longer knows
+            # comments, and reads each one in the formula as empty clauses. Every
+            # such proof is refused here, or has no steps, so there is no verdict.
+            others["drat-trim"] = theirs[name][0] if proof else None
             if formula is None:
                 count["formulas refused"] += 1
                 known = [r for r in others.values() if r is not None]
@@ -230,13 +233,16 @@ def main():
                 continue
             count["formulas read"] += 1
             mine = normal(numbers(formula))
+            if not proof:
+                del others["drat-trim"]
             for reader, reading in others.items():
                 if reader == "sympy":
                     same = reading == [clause for clause in mine if clause]
                 else:
                     same = reading == mine
-                # A program that gives up has not read another formula.
-                if reading is None:
+                # A program that gives up has not read another formula. PySAT and
+                # SymPy do so when a comment is indented, drat-trim must not.
+                if reading is None and reader != "drat-trim":
                     count["given up by " + reader] += 1
                 elif not same:
                     wrong.append((name, reader, data, mine, reading))
@@ -250,7 +256,7 @@ def main():
 
     for name, reader, data, mine, reading in wrong[:20]:
         print("{}: {} reads {!r}\n  as    {}\n  here  {}".format(
-            os.path.basename(name), reader, data[:200], reading[:9], mine[:9]))
+            os.path.basename(name), reader, data[:200], (reading or ["nothing"])[:9], mine[:9]))
     for what in sorted(count):
         print("{:6} {}".format(count[what], what))
     print("{:6} files with a proof in the given directories".format(given))
