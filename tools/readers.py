@@ -205,8 +205,8 @@ def main():
         for directory in [folder] + sys.argv[2:]:
             out = subprocess.run(
                 ["lake", "env", "lean", "--run", "tools/Reading.lean", os.path.abspath(directory)],
-                cwd=REPO, check=True, capture_output=True, encoding="utf-8").stdout
-            for line in out.splitlines():
+                cwd=REPO, check=True, stdout=subprocess.PIPE).stdout
+            for line in out.decode("utf-8").split("\n")[:-1]:
                 name, verdict, rest = line.split("\t", 2)
                 ratified[os.path.join(directory, name)] = rest if verdict == "read" else None
 
