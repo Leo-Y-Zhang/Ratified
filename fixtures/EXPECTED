@@ -24,3 +24,12 @@ NOT-VERIFIED    d10_duplicate_clause_deleted_once
 # test, which is the point.
 
 ERROR(2)        unreadable_input_has_no_verdict
+
+# Files that can be read in two ways, so they are not read at all. The first is
+# the one that matters: its header declares one clause, which has a model, and a
+# line further down is the empty clause. Until December 2026 it was VERIFIED.
+
+ERROR(2)        header_hides_a_clause
+ERROR(2)        header_promises_a_clause
+ERROR(2)        second_header
+ERROR(2)        step_past_its_terminator
