@@ -87,12 +87,13 @@ MUTATIONS = [
         old="  f.foldl (fun n cl => n + cl.length) 0 + c.length + 1",
         new="  (f.foldl (fun n cl => n + cl.length) 0 + c.length) * 0",
         rule="`fuelFor` allows enough propagation to reach the conflicts that exist",
+        kind="the theorem `fuelFor_enough` (the change is sound; it refuses good proofs)",
         why="This is the one rule here that is about completeness rather than "
-            "soundness, and the mutation demonstrates the difference exactly: every "
-            "soundness theorem still compiles, because none of them depends on the "
-            "fuel being generous. What fails is the executable side -- the checker "
-            "stops accepting real refutations. A soundness proof cannot catch this "
-            "and is not supposed to.",
+            "soundness, and the mutation shows the difference: `isRUP_sound`, in the "
+            "same file, still compiles, because no soundness proof depends on the "
+            "fuel being generous. What fails is the theorem that says the fuel is "
+            "always enough. Until December 2026 there was no such theorem, and only "
+            "the executable examples noticed.",
     ),
 ]
 

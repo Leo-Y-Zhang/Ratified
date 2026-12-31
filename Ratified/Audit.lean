@@ -39,6 +39,10 @@ namespace Ratified
 #guard_msgs in
 #print axioms Ratified.propagate_nodup
 
+/-- info: 'Ratified.fuelFor_enough' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Ratified.fuelFor_enough
+
 /-- info: 'Ratified.F₁_unsat' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs in
 #print axioms Ratified.F₁_unsat

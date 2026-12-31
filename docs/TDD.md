@@ -13,6 +13,7 @@ Basic       literals, clauses, formulas, assignments, satisfaction
                   ├ Examples    worked examples decided by the kernel
                   │   └ Audit       the pinned axiom list
                   └ Parse       DIMACS and DRAT readers -- UNVERIFIED
+                      ├ ParseExamples  what they accept and what they refuse
                       └ Main        the command line
 ```
 
@@ -44,31 +45,28 @@ theorems, which say `= true` or `= false` throughout.
 
 **Fuel-bounded propagation.** `propagate` takes a `Nat` of fuel and returns
 `some trail` when it runs out. This is the decision that keeps the file small:
-propagation to a genuine fixpoint would need a termination argument (each step
-assigns a previously unassigned variable, so the number of variables bounds it),
-and that argument earns nothing, because running out of fuel *refuses to claim a
-conflict*. A fuel bound can only cause a rejection, never an acceptance, so
-soundness is independent of it. `propagate_ne_none` is stated for all `n`, which
-is where that independence is visible.
+propagation to a genuine fixpoint would need a termination argument inside the
+definition, and soundness gains nothing from it, because running out of fuel
+*refuses to claim a conflict*. A fuel bound can only cause a rejection, never an
+acceptance, so soundness is independent of it. `propagate_ne_none` is stated for
+all `n`, which is where that independence is visible.
 
 The cost is that completeness now depends on `fuelFor` being generous, and no
-theorem can see that. The mutation campaign makes the consequence concrete:
-setting the fuel to zero leaves every soundness proof compiling and breaks the
-executable examples. That is the intended division of labour between the two
-gates, demonstrated rather than asserted.
-
-What *is* proved about the bound is that a finite one exists. `findUnit_var_fresh`
+soundness theorem can see that. So it has a theorem of its own. `findUnit_var_fresh`
 says a forced literal is always on a variable the trail has no opinion about —
 `isUnitOn` demands the literal be unassigned, and the only two literals on a
 variable are a literal and its complement — and `propagate_nodup` lifts that
-through the recursion: the returned trail never mentions a variable twice. So the
-instance's variable count bounds the number of steps.
+through the recursion: the returned trail never mentions a variable twice.
 
-Going from there to "`fuelFor` is always large enough" is a pigeonhole count of
-the trail against the instance's variables. Lean's core library does not carry
-the list lemmas that argument needs, and importing `mathlib` for them would cost
-the whole no-dependency property, which is worth more here than closing a gap
-that costs a rejection rather than a false accept.
+From there to "`fuelFor` is always large enough" looks like a pigeonhole count of
+the trail against the instance's variables, and Lean's core library does not carry
+the list lemmas for one. A measure needs none of them. Count the literals of the
+formula whose variable the trail does not mention (`openIn`). A round adds a literal
+that is one of them, so the count falls by at least one. At the start it is no
+larger than the number of literals, and `fuelFor` allows more rounds than that.
+`propagate_finished` is the induction and `fuelFor_enough` the result: when a clause
+is refused, no clause of the formula is refuted by the trail and none forces another
+literal. The mutation campaign sets the fuel to zero, and this theorem is what fails.
 
 **Hand-written searches.** `findConflict`, `findUnitLit` and `findUnit` are
 written by explicit recursion rather than through `List.findSome?`, so each
@@ -128,10 +126,11 @@ The two cases share their last step, which is the lemma `var_ne_of_true`.
 | Gate | What it catches | Where |
 | --- | --- | --- |
 | Kernel type-checking | Any unsound step in any proof | `lake build` |
-| `#guard` | The executable checker returning the wrong verdict | `Examples.lean` |
+| `#guard` | The executable checker returning the wrong verdict, or a reader that lost a rule of its grammar | `Examples.lean`, `ParseExamples.lean` |
 | `#guard_msgs` on `#print axioms` | A `sorry` or a `native_decide` appearing anywhere | `Audit.lean` |
 | Mutation campaign | A rule that is stated but not actually load-bearing | `tools/mutations.py` |
 | Fixture corpus | The compiled checker giving the wrong verdict on a real proof | `tools/fixtures.sh` |
+| Other readers | A file that is accepted here and another formula to `drat-trim` or to a Python reader | `tools/readers.py` |
 | Differential run | The rule as proved and the rule as implemented in Rust diverging | `tools/differential.sh` |
 | gitleaks, pinned binary, full history | Secrets | CI |
 

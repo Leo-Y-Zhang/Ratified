@@ -178,8 +178,8 @@ theorem findUnit_spec {t : List Lit} :
 Propagation is bounded by fuel. Running out returns the trail unchanged, which
 is a *refusal to claim a conflict*, so the bound can only cause a rejection and
 never an acceptance — soundness does not depend on the fuel being generous.
-Whether it is generous enough is a completeness question, and the executable
-tests in `Ratified.Examples` are where that is answered. -/
+Whether it is generous enough is a completeness question, and the last theorem
+of this file answers it. -/
 
 /-- Propagate to fixpoint or until the fuel runs out. `none` means a conflict
 was reached. -/
@@ -284,5 +284,190 @@ theorem propagate_nodup {f : Formula} :
               exact ih (li :: t) t' (List.nodup_cons.mpr ⟨findUnit_var_fresh hp, hnd⟩) h
           · simp only [Option.some.injEq] at h
             exact h ▸ hnd
+
+/-! ### Enough rounds
+
+A trail that comes back because the fuel ran out looks the same as one that comes
+back because nothing is left to propagate. In the first case a conflict may have
+been missed and a good proof refused. What keeps the two apart is a number that
+falls with every round: the literals of the formula on variables the trail says
+nothing about. A forced literal is one of them before its round and not after it.
+With more fuel than that, propagation only comes back when it is finished. -/
+
+/-- One when the trail says nothing about the variable of `x`, and zero
+otherwise. -/
+def openLit (t : List Lit) (x : Lit) : Nat := if x.var ∈ trailVars t then 0 else 1
+
+/-- The literals of a clause on variables the trail says nothing about. -/
+def openLits (t : List Lit) : List Lit → Nat
+  | [] => 0
+  | x :: rest => openLit t x + openLits t rest
+
+/-- The same for the whole formula. -/
+def openIn (t : List Lit) : Formula → Nat
+  | [] => 0
+  | c :: rest => openLits t c + openIn t rest
+
+theorem openLit_le_one (t : List Lit) (x : Lit) : openLit t x ≤ 1 := by
+  unfold openLit
+  split
+  · exact Nat.zero_le _
+  · exact Nat.le_refl _
+
+theorem openLit_cons_le (l : Lit) (t : List Lit) (x : Lit) :
+    openLit (l :: t) x ≤ openLit t x := by
+  by_cases h : x.var ∈ trailVars t
+  · have h' : x.var ∈ trailVars (l :: t) := List.mem_cons_of_mem _ h
+    have h0 : openLit (l :: t) x = 0 := if_pos h'
+    rw [h0]
+    exact Nat.zero_le _
+  · have h1 : openLit t x = 1 := if_neg h
+    rw [h1]
+    exact openLit_le_one _ _
+
+theorem openLit_cons_lt {l : Lit} {t : List Lit} (h : l.var ∉ trailVars t) :
+    openLit (l :: t) l < openLit t l := by
+  have h' : l.var ∈ trailVars (l :: t) := List.mem_cons.mpr (Or.inl rfl)
+  have h0 : openLit (l :: t) l = 0 := if_pos h'
+  have h1 : openLit t l = 1 := if_neg h
+  rw [h0, h1]
+  exact Nat.zero_lt_one
+
+theorem openLits_cons_le (l : Lit) (t : List Lit) :
+    ∀ c : List Lit, openLits (l :: t) c ≤ openLits t c := by
+  intro c
+  induction c with
+  | nil => exact Nat.le_refl _
+  | cons x rest ih => exact Nat.add_le_add (openLit_cons_le l t x) ih
+
+theorem openLits_cons_lt {l : Lit} {t : List Lit} (h : l.var ∉ trailVars t) :
+    ∀ {c : List Lit}, l ∈ c → openLits (l :: t) c < openLits t c := by
+  intro c
+  induction c with
+  | nil => intro hl; cases hl
+  | cons x rest ih =>
+      intro hl
+      rcases List.mem_cons.mp hl with hx | hr
+      · rw [← hx]
+        exact Nat.add_lt_add_of_lt_of_le (openLit_cons_lt h) (openLits_cons_le l t rest)
+      · exact Nat.add_lt_add_of_le_of_lt (openLit_cons_le l t x) (ih hr)
+
+theorem openIn_cons_le (l : Lit) (t : List Lit) :
+    ∀ f : Formula, openIn (l :: t) f ≤ openIn t f := by
+  intro f
+  induction f with
+  | nil => exact Nat.le_refl _
+  | cons c rest ih => exact Nat.add_le_add (openLits_cons_le l t c) ih
+
+theorem openIn_cons_lt {l : Lit} {t : List Lit} (h : l.var ∉ trailVars t) {c : Clause}
+    (hl : l ∈ c) : ∀ {f : Formula}, c ∈ f → openIn (l :: t) f < openIn t f := by
+  intro f
+  induction f with
+  | nil => intro hc; cases hc
+  | cons d rest ih =>
+      intro hc
+      rcases List.mem_cons.mp hc with hd | hr
+      · rw [← hd]
+        exact Nat.add_lt_add_of_lt_of_le (openLits_cons_lt h hl) (openIn_cons_le l t rest)
+      · exact Nat.add_lt_add_of_le_of_lt (openLits_cons_le l t d) (ih hr)
+
+/-- There are no more of them than there are literals. -/
+theorem openLits_le_length (t : List Lit) : ∀ c : List Lit, openLits t c ≤ c.length := by
+  intro c
+  induction c with
+  | nil => exact Nat.le_refl _
+  | cons x rest ih =>
+      exact Nat.le_trans (Nat.add_le_add (openLit_le_one t x) ih)
+        (Nat.le_of_eq (Nat.add_comm 1 rest.length))
+
+theorem openIn_le_size (t : List Lit) : ∀ (f : Formula) (n : Nat),
+    n + openIn t f ≤ f.foldl (fun n cl => n + cl.length) n := by
+  intro f
+  induction f with
+  | nil => intro n; exact Nat.le_refl n
+  | cons c rest ih =>
+      intro n
+      have h : n + openLits t c + openIn t rest ≤ n + c.length + openIn t rest :=
+        Nat.add_le_add_right (Nat.add_le_add_left (openLits_le_length t c) n) _
+      rw [Nat.add_assoc] at h
+      exact Nat.le_trans h (ih (n + c.length))
+
+/-- When the search finds no refuted clause, there is none. -/
+theorem findConflict_none {t : List Lit} : ∀ {f : Formula}, findConflict t f = none →
+    ∀ c ∈ f, clauseFalsified t c = false := by
+  intro f
+  induction f with
+  | nil => intro _ c hc; cases hc
+  | cons d rest ih =>
+      intro h c hc
+      simp only [findConflict] at h
+      split at h
+      · simp at h
+      · next hd =>
+          rcases List.mem_cons.mp hc with hcd | hr
+          · rw [hcd]; simpa using hd
+          · exact ih h c hr
+
+theorem findUnitLit_none {t : List Lit} {c : Clause} : ∀ {ls : List Lit},
+    findUnitLit t c ls = none → ∀ l ∈ ls, isUnitOn t c l = false := by
+  intro ls
+  induction ls with
+  | nil => intro _ l hl; cases hl
+  | cons x rest ih =>
+      intro h l hl
+      simp only [findUnitLit] at h
+      split at h
+      · simp at h
+      · next hx =>
+          rcases List.mem_cons.mp hl with hlx | hr
+          · rw [hlx]; simpa using hx
+          · exact ih h l hr
+
+/-- When the search finds no forced literal, there is none. -/
+theorem findUnit_none {t : List Lit} : ∀ {f : Formula}, findUnit t f = none →
+    ∀ c ∈ f, ∀ l ∈ c, isUnitOn t c l = false := by
+  intro f
+  induction f with
+  | nil => intro _ c hc; cases hc
+  | cons d rest ih =>
+      intro h c hc
+      simp only [findUnit] at h
+      split at h
+      · simp at h
+      · next hd =>
+          rcases List.mem_cons.mp hc with hcd | hr
+          · rw [hcd]; exact findUnitLit_none hd
+          · exact ih h c hr
+
+/-- **Propagation finishes.** With more fuel than there are open literals, a trail
+that comes back does not contradict itself, refutes no clause of `f`, and leaves
+no clause of `f` that forces a literal. -/
+theorem propagate_finished {f : Formula} : ∀ (n : Nat) (t t' : List Lit),
+    openIn t f < n → propagate f n t = some t' →
+      trailFalsified t' = false ∧ (∀ c ∈ f, clauseFalsified t' c = false) ∧
+        (∀ c ∈ f, ∀ l ∈ c, isUnitOn t' c l = false) := by
+  intro n
+  induction n with
+  | zero => intro t t' hn _; exact absurd hn (Nat.not_lt_zero _)
+  | succ n ih =>
+      intro t t' hn h
+      simp only [propagate] at h
+      split at h
+      · simp at h
+      · next htf =>
+        split at h
+        · simp at h
+        · next hc =>
+          split at h
+          · next cl li hp =>
+              obtain ⟨hcl, hunit⟩ := findUnit_spec hp
+              simp only [isUnitOn, Bool.and_eq_true] at hunit
+              have hlt := openIn_cons_lt (findUnit_var_fresh hp)
+                (of_decide_eq_true hunit.1.1) hcl
+              exact ih (li :: t) t' (Nat.lt_of_lt_of_le hlt (Nat.le_of_lt_succ hn)) h
+          · next hu =>
+              have ht : t = t' := by simpa using h
+              rw [← ht]
+              exact ⟨by simpa using htf, findConflict_none hc, findUnit_none hu⟩
 
 end Ratified
