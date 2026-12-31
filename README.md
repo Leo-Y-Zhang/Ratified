@@ -114,12 +114,12 @@ Concretely, out of scope here:
   where the reader returns. A verdict about a formula that your own program reads
   in another way would be worth nothing, so the reader accepts one plain grammar
   and refuses the rest with exit code 2: one header, in front of the clauses and
-  right about their number; each clause on a line of its own; `010`, `+1`, a
-  carriage return inside a line or a byte that is not ASCII nowhere, not even in a
-  comment. The whole grammar, and which program would read the rest differently,
-  is at the top of that file. That others read what is accepted as the same formula
-  is tested, not proved. Treat its output as unverified input to the verified
-  checker.
+  right about their number; each clause on a line of its own; no number like `010`
+  or `+1`; no carriage return inside a line and no byte that is not ASCII, not even
+  in a comment. The whole grammar, and which program would read the rest
+  differently, is at the top of that file. That others read what is accepted as the
+  same formula is tested, not proved. Treat its output as unverified input to the
+  verified checker.
 - **The compiler.** The binary is produced by Lean's compiler, not reduced by its
   kernel, so running it trusts the compiler in the way any extracted verified
   program does. The kernel-checked version of the same claim, for formulas small
@@ -174,15 +174,15 @@ theorems: a
 refutation the checker accepts, a satisfiable formula it must not, the RAT
 example above, and the individual rules that are load-bearing on their own — the
 empty clause having no pivot, and a repeated literal not being a tautology.
-84 more, in `Ratified/ParseExamples.lean`, hold the readers to their grammar.
+96 more, in `Ratified/ParseExamples.lean`, hold the readers to their grammar.
 
 **Other readers.** CI gives about 2,500 pairs of files to the readers here, to
 `drat-trim`'s own parser and to three readers in the style of Python programs, two
 of them with the rules of PySAT and SymPy. They are small files with random damage,
 the fixtures, and the examples that come with `drat-trim`. When a pair is accepted
-here, all of them have to read the same formula, and `drat-trim` the same proof.
-Before the grammar was written down, the same comparison found more than 300
-differences. One is known and left alone: SymPy drops an empty clause.
+here, none of them may read another formula, and `drat-trim` no other proof.
+Its first run, on the reader from before this grammar, found 334 differences. One
+is known and left alone: SymPy drops an empty clause.
 
 **Agreement with an independent implementation.** Refute is a DRAT checker in
 Rust, written to the same rule and sharing no code with this. On all nine
@@ -229,9 +229,8 @@ readers` in `.github/workflows/ci.yml` shows the three commands.
 | `Main.lean` | The command line |
 | `PRINCIPLES.md` | What it promises, and how it could be wrong without anybody noticing |
 
-1,101 lines of Lean for the proof, 318 for the reader and the
-command line, 141 of examples for the reader.
-54 theorems, no dependencies.
+1,101 lines of Lean for the proof, 318 for the reader and the command line, 167 of
+examples for the reader. 54 theorems, no dependencies.
 
 ## Licence
 

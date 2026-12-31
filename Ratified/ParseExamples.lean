@@ -32,6 +32,11 @@ private def refusesProof (text : String) : Bool :=
   | .ok _ => false
   | .error _ => true
 
+private def says {α : Type} (found : Except String α) (why : String) : Bool :=
+  match found with
+  | .ok _ => false
+  | .error reason => reason == why
+
 /-! ### Formulas that are read -/
 
 #guard reads "p cnf 2 2\n1 -2 0\n2 0\n" [[pos 1, neg 2], [pos 2]]
@@ -137,5 +142,26 @@ private def refusesProof (text : String) : Bool :=
 -- A proof that stops inside a line was cut off.
 #guard refusesProof "0"
 #guard refusesProof "1 0\n0"
+
+/-! ### The reason names the line and what is wrong with it -/
+
+#guard says (parseCnf "1 0\np cnf 1 2\n-1 0\n")
+  "line 1: a clause in front of the header 'p cnf <variables> <clauses>'"
+#guard says (parseCnf "c was cnf 1 1\np cnf 1 2\n1 0\n-1 0\n")
+  "line 1: a comment that can be taken for the header, 'cnf' and a number"
+#guard says (parseCnf "p cnf 10 1\n010 0\n") "line 2: not a literal: 010"
+#guard says (parseCnf "p cnf 1 1\nc hi\r1 0\n1 0\n")
+  "line 2: a carriage return with no line feed behind it"
+#guard says (parseCnf "p cnf 1 1\nc hi\x0c1 0\n1 0\n")
+  "line 2: the character with code 12, and only printable ASCII may stand in a line"
+#guard says (parseCnf "p cnf 1 2\n1 0 -1 0\n") "line 2: -1 after the 0 that ends the clause"
+#guard says (parseCnf "p cnf 2 1\n1\n2 0\n") "line 2: the 0 that ends a clause is not on its line"
+#guard says (parseCnf "p cnf 1 1\n2 0\n") "line 2: variable 2, and the header declares 1"
+#guard says (parseCnf "p cnf 2 1\n1 2 0\n0\n")
+  "the header declares 1 clauses and the file holds 2"
+#guard says (parseCnf "p cnf 1 1\n1 0\n%\n0\n")
+  "line 3: a '%'. Old SATLIB files end with a line '%' and a line '0': take both away"
+#guard says (parseDrat "1 0\nd 0\n") "line 2: a deletion of the empty clause"
+#guard says (parseDrat "1 0\n0") "the last line has no line end, so the proof may have been cut off"
 
 end Ratified.Parse
