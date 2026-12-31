@@ -25,11 +25,20 @@ NOT-VERIFIED    d10_duplicate_clause_deleted_once
 
 ERROR(2)        unreadable_input_has_no_verdict
 
-# Files that can be read in two ways, so they are not read at all. The first is
-# the one that matters: its header declares one clause, which has a model, and a
-# line further down is the empty clause. Until December 2026 it was VERIFIED.
+# Files that can be read in two ways, so they are not read at all. Until December
+# 2026 every one of them was VERIFIED. In the first the header declares one
+# clause, which has a model, and a line further down is the empty clause. In the
+# next three drat-trim reads another formula, one that has a model. The grammar
+# that all of them break is at the top of Ratified/Parse.lean.
 
 ERROR(2)        unreadable/header_hides_a_clause
+ERROR(2)        unreadable/header_after_a_clause
+ERROR(2)        unreadable/header_in_a_comment
+ERROR(2)        unreadable/number_with_a_leading_zero
 ERROR(2)        unreadable/header_promises_a_clause
 ERROR(2)        unreadable/second_header
 ERROR(2)        unreadable/step_past_its_terminator
+ERROR(2)        unreadable/carriage_return_in_a_comment
+ERROR(2)        unreadable/two_clauses_on_one_line
+ERROR(2)        unreadable/clause_on_two_lines
+ERROR(2)        unreadable/deletion_of_the_empty_clause

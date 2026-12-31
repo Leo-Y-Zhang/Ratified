@@ -71,7 +71,8 @@ jobs:
 
       # Six proofs must be accepted, five of them a solver's, and three must
       # not. The three rejections are the ones that matter: a checker that
-      # accepts everything passes the positives.
+      # accepts everything passes the positives. Files that can be read in two
+      # ways get no verdict.
       - name: Replay the corpus
         run: sh tools/fixtures.sh .lake/build/bin/ratified fixtures
 
@@ -83,6 +84,46 @@ jobs:
           sh tools/differential.sh true true fixtures
           if sh tools/differential.sh ./missing ./missing fixtures; then exit 1; fi
           if sh tools/differential.sh true true ./missing; then exit 1; fi
+
+  readers:
+    name: Other readers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # The commit is the checksum: git refuses files that do not match it.
+      DRAT_TRIM: 2e3b2dc0ecf938addbd779d42877b6ed69d9a985
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install elan
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfL -o elan.tar.gz https://github.com/leanprover/elan/releases/download/v4.2.3/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "${ELAN_SHA256}  elan.tar.gz" | sha256sum -c -
+          tar xzf elan.tar.gz
+          ./elan-init -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Build the reader
+        run: lake build Ratified.Parse
+
+      - name: Build the reader of drat-trim
+        run: |
+          git init -q "$RUNNER_TEMP/drat-trim"
+          git -C "$RUNNER_TEMP/drat-trim" fetch -q --depth 1 https://github.com/marijnheule/drat-trim "$DRAT_TRIM"
+          git -C "$RUNNER_TEMP/drat-trim" checkout -q "$DRAT_TRIM"
+          cc -O2 -w "-DDRAT_TRIM=\"$RUNNER_TEMP/drat-trim/drat-trim.c\"" -o "$RUNNER_TEMP/reading" tools/drat_trim_reading.c
+
+      # Files that Ratified accepts have to be the same formula for the others.
+      # The examples of drat-trim are real files, and all have to be accepted.
+      - name: Compare what they read
+        run: python3 tools/readers.py "$RUNNER_TEMP/reading" fixtures fixtures/unreadable "$RUNNER_TEMP/drat-trim/examples"
+
+      - name: The examples of drat-trim are read
+        run: |
+          lake env lean --run tools/Reading.lean "$RUNNER_TEMP/drat-trim/examples" | cut -c1-100 | tee "$RUNNER_TEMP/examples"
+          test "$(grep -c "$(printf '\tread\t')" "$RUNNER_TEMP/examples")" -ge 20
+          if grep "$(printf '\trefused\t')" "$RUNNER_TEMP/examples"; then exit 1; fi
 
   mutations:
     name: Mutation evidence
