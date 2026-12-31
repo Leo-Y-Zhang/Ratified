@@ -34,23 +34,39 @@ private def splitTokens : List Char → List Char → List String → List Strin
 
 private def tokensOf (line : String) : List String := splitTokens line.toList [] []
 
-/-- A DIMACS comment (`c ...`) or the header (`p cnf ...`). Literal tokens begin
-with a digit or a minus sign, so testing the first character is enough. -/
-private def isCommentToken (tok : String) : Bool := tok.front == 'c' || tok.front == 'p'
+/-- The number of clauses a header line declares: `p cnf <variables> <clauses>`. -/
+private def headerClauses : List String → Option Nat
+  | ["p", "cnf", variables, clauses] => variables.toNat?.bind fun _ => clauses.toNat?
+  | _ => none
 
 /-- Read a DIMACS CNF formula.
 
-Comment and header lines are skipped; everything else is a stream of integers
-with `0` ending each clause, so a clause may span lines. An unterminated final
-clause is an error, not a clause. -/
+Comment lines are skipped; everything else is a stream of integers with `0`
+ending each clause, so a clause may span lines. An unterminated final clause is
+an error, not a clause.
+
+A header is not needed, and one that is there is held to its word. The file
+`p cnf 2 1`, `1 2 0`, `0` declares one clause, which has a model, and holds two,
+the second of them empty. Somebody who reads the header and somebody who reads to
+the end have two different formulas in front of them, so there is no verdict to
+give. -/
 def parseCnf (text : String) : Except String Formula := do
   let mut clauses : Array Clause := #[]
   let mut current : Array Lit := #[]
+  let mut declared : Option Nat := none
   let mut lineNo := 0
   for rawLine in text.splitOn "\n" do
     lineNo := lineNo + 1
     let toks := tokensOf rawLine
-    if toks.head?.any isCommentToken then
+    -- A literal begins with a digit or a sign, so the first character decides.
+    if toks.head?.any (fun t => t.front == 'c') then
+      continue
+    if toks.head?.any (fun t => t.front == 'p') then
+      if declared.isSome then
+        throw s!"line {lineNo}: a second header"
+      declared := headerClauses toks
+      if declared.isNone then
+        throw s!"line {lineNo}: expected 'p cnf <variables> <clauses>'"
       continue
     for tok in toks do
       match tok.toInt? with
@@ -61,6 +77,8 @@ def parseCnf (text : String) : Except String Formula := do
       | some i => current := current.push (litOfInt i)
   if !current.isEmpty then
     throw "formula ends with a clause that is not terminated by 0"
+  if declared.any (fun count => count != clauses.size) then
+    throw s!"the header declares {declared.getD 0} clauses and the file holds {clauses.size}"
   return clauses.toList
 
 /-- Read a DRAT proof.
@@ -81,6 +99,8 @@ def parseDrat (text : String) : Except String (List Step) := do
     let mut lits : Array Lit := #[]
     let mut terminated := false
     for tok in body do
+      if terminated then
+        throw s!"line {lineNo}: {tok} after the 0 that ends the step"
       match tok.toInt? with
       | none => throw s!"line {lineNo}: not an integer: {tok}"
       | some 0 => terminated := true

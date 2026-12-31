@@ -40,8 +40,11 @@ rule is proved sound in this repository replays it and agrees.
 | `d09_trail_leak_between_candidates` | Built to catch a checker that does not unwind its trail between RAT candidates. |
 | `d10_duplicate_clause_deleted_once` | A satisfiable formula with a duplicated clause deleted once; exercises the deletion path. It cannot detect a checker that deletes every copy: over-deletion only makes refutations harder, so it is a completeness issue, not a soundness one. |
 
+The four pairs in `unreadable/` are not from Refute. They were written by hand, a
+few bytes each, and each breaks one rule of the reader.
+
 ## Reproducing them
 
-They are byte-identical copies. Refute's `tools/gen_fixtures.sh` regenerates the
+The others are byte-identical copies. Refute's `tools/gen_fixtures.sh` regenerates the
 generated ones from the solver; the `vdw_a217058_n21` formula is imported and its
 proof re-derived by the same `kissat` invocation as the rest.

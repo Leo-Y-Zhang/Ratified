@@ -1,5 +1,5 @@
 # Principles
-Checked: 2026-12-25
+Checked: 2026-12-31
 
 One page for the next person who changes this code, and for anyone asked to explain it.
 
@@ -35,4 +35,4 @@ is read as another formula, the verdict is about that one. Left out on purpose: 
 | Propagation stops too early and good proofs are refused. No theorem sees this: with no rounds at all every proof still compiled | Small examples that must be accepted | `Ratified/Examples.lean::guard checkProof`, `tools/fixtures.sh` |
 | A file that is missing gets the exit code of a bad proof | One of the ten cases names a pair that does not exist and expects code 2 | `fixtures/EXPECTED::unreadable_input_has_no_verdict` |
 | The number of rounds that `fuelFor` gives is too small for some formula, and a good proof is refused | Nothing proves that it is always enough. Only that no variable is assigned twice is proved | OPEN: prove the bound with a count of the variables |
-| The formula file is read as another formula. The header is skipped without a look: `p cnf 2 1`, then `1 2 0`, then a line with only `0`, gives `s VERIFIED`, although the header says one clause and that clause can be satisfied | Nothing. The reader is not covered by the theorem | OPEN: compare the header with the number of clauses and variables read, exit 2 when they differ |
+| The formula file is read as another formula. `p cnf 2 1`, then `1 2 0`, then a line with only `0`: the header says one clause, which can be satisfied, and the file holds two. Until December 2026 this gave `s VERIFIED` | A header has to be right about the number of clauses, or there is no verdict and exit code 2. The reader is still not covered by the theorem | `fixtures/EXPECTED`: `unreadable/header_hides_a_clause` and the three rows after it, run by `tools/fixtures.sh` |

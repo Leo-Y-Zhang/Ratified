@@ -86,7 +86,9 @@ accepts it, in about seven seconds.
 
 `fixtures/` holds nine pairs and `fixtures/EXPECTED` the verdict each must
 receive — six accepted, three rejected — together with a tenth row whose pair
-deliberately does not exist. `tools/fixtures.sh` checks all ten and runs in CI.
+deliberately does not exist. Four more pairs in `fixtures/unreadable/` can be read
+in two ways and must get no verdict at all. `tools/fixtures.sh` checks all fourteen
+and runs in CI.
 The three rejections are the ones that carry the weight: a checker that accepts
 everything passes the six positives. The tenth pins the third answer: an input
 the checker could not read exits 2, not 1, because "I never saw a proof" is not
@@ -105,10 +107,10 @@ Concretely, out of scope here:
 
 - **The readers.** `Ratified/Parse.lean` turns DIMACS and DRAT text into Lean
   values and is completely unverified. It is the boundary: the theorem starts
-  where the reader returns. It is deliberately simple and not fully defensive: it
-  skips comment and header lines without checking the header, and it does not
-  reject every malformed line (a DRAT line such as `1 0 2` is read as the clause
-  `[1, 2]`). Treat its output as unverified input to the verified checker.
+  where the reader returns. It is deliberately simple, and it refuses a file that
+  can be read in two ways: a header that declares another number of clauses than
+  the file holds, a second header, or a step that goes on after its `0`. Treat its
+  output as unverified input to the verified checker.
 - **The compiler.** The binary is produced by Lean's compiler, not reduced by its
   kernel, so running it trusts the compiler in the way any extracted verified
   program does. The kernel-checked version of the same claim, for formulas small
@@ -210,7 +212,7 @@ sh tools/differential.sh <ratified-binary> <refute-binary> <fixture-dir>
 | `Main.lean` | The command line |
 | `PRINCIPLES.md` | What it promises, and how it could be wrong without anybody noticing |
 
-899 lines of Lean for the proof, 166 more for the reader and the command line.
+899 lines of Lean for the proof, 186 more for the reader and the command line.
 40 theorems, no dependencies.
 
 ## Licence
