@@ -70,6 +70,7 @@ error: build failed
 error: Ratified/Propagate.lean:98:12: Function expected at
 error: Ratified/Propagate.lean:252:14: Invalid projection: Projections extract constructor fields for one-constructor inductive types. The expression
 error: Ratified/Propagate.lean:249:62: unsolved goals
+error: Ratified/Propagate.lean:465:35: Invalid projection: Projections extract constructor fields for one-constructor inductive types. The expression
 error: Lean exited with code 1
 error: build failed
 ```
@@ -92,6 +93,7 @@ error: build failed
 ```
 error: Ratified/Propagate.lean:253:14: Invalid projection: Projections extract constructor fields for one-constructor inductive types. The expression
 error: Ratified/Propagate.lean:250:62: unsolved goals
+error: Ratified/Propagate.lean:466:35: Invalid projection: Projections extract constructor fields for one-constructor inductive types. The expression
 error: Lean exited with code 1
 error: build failed
 ```
@@ -140,10 +142,10 @@ error: build failed
 ## Propagation is given no fuel
 
 - **Rule:** `fuelFor` allows enough propagation to reach the conflicts that exist
-- **Why it is load-bearing:** This is the one rule here that is about completeness rather than soundness, and the mutation demonstrates the difference exactly: every soundness theorem still compiles, because none of them depends on the fuel being generous. What fails is the executable side -- the checker stops accepting real refutations. A soundness proof cannot catch this and is not supposed to.
+- **Why it is load-bearing:** This is the one rule here that is about completeness rather than soundness, and the mutation shows the difference: `isRUP_sound`, in the same file, still compiles, because no soundness proof depends on the fuel being generous. What fails is the theorem that says the fuel is always enough. Until December 2026 there was no such theorem, and only the executable examples noticed.
 - **File:** `Ratified/RUP.lean`
 - **Verdict:** KILLED, the build fails
-- **Caught by:** `Ratified/Examples.lean`, an executable check
+- **Caught by:** `Ratified/RUP.lean`, the theorem `fuelFor_enough` (the change is sound; it refuses good proofs)
 
 ```diff
 -  f.foldl (fun n cl => n + cl.length) 0 + c.length + 1
@@ -151,10 +153,7 @@ error: build failed
 ```
 
 ```
-error: Ratified/Examples.lean:31:0: Expression
-error: Ratified/Examples.lean:36:70: Tactic `decide` proved that the proposition
-error: Ratified/Examples.lean:57:0: Expression
-error: Ratified/Examples.lean:58:0: Expression
+error: Ratified/RUP.lean:43:2: Type mismatch
 error: Lean exited with code 1
 error: build failed
 ```

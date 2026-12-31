@@ -4,6 +4,8 @@ defaultTargets = ["Ratified", "ratified"]
 
 [[lean_lib]]
 name = "Ratified"
+# Every module, also one that no other imports.
+globs = ["Ratified.*"]
 
 [[lean_exe]]
 name = "ratified"

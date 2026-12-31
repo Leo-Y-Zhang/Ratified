@@ -20,7 +20,7 @@ unassigned, so no variable is assigned twice and the number of literal
 occurrences in the instance bounds the number of steps. This is an
 over-approximation and deliberately so: fuel can only cause a refusal, never an
 acceptance (see the note on `propagate`), so a loose bound costs time and
-nothing else. -/
+nothing else. That it is never too tight either is `fuelFor_enough`. -/
 def fuelFor (f : Formula) (c : Clause) : Nat :=
   f.foldl (fun n cl => n + cl.length) 0 + c.length + 1
 
@@ -28,6 +28,19 @@ def fuelFor (f : Formula) (c : Clause) : Nat :=
 propagate, look for a conflict. -/
 def isRUP (f : Formula) (c : Clause) : Bool :=
   (propagate f (fuelFor f c) (negTrail c)).isNone
+
+/-- **The fuel is enough.** When the check of a clause comes back with a trail,
+and so with a refusal, propagation was finished: the trail does not contradict
+itself, no clause of `f` is refuted, and none forces another literal. More fuel
+would have changed nothing. -/
+theorem fuelFor_enough {f : Formula} {c : Clause} {t : List Lit}
+    (h : propagate f (fuelFor f c) (negTrail c) = some t) :
+    trailFalsified t = false ∧ (∀ d ∈ f, clauseFalsified t d = false) ∧
+      (∀ d ∈ f, ∀ l ∈ d, isUnitOn t d l = false) := by
+  refine propagate_finished _ _ _ ?_ h
+  have hsize := openIn_le_size (negTrail c) f 0
+  rw [Nat.zero_add] at hsize
+  exact Nat.lt_succ_of_le (Nat.le_trans hsize (Nat.le_add_right _ _))
 
 /-- Assuming a clause false is consistent exactly when the clause is false. -/
 theorem agree_negTrail {a : Assign} {c : Clause} (hc : satClause a c = false) :
